@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { addTask, toggleTask, deleteTask } from "../todo/actions";
 
 export interface SerializedTask {
   id: number;
@@ -9,7 +10,11 @@ export interface SerializedTask {
   createdAt: string;
 }
 
-export function TaskBoard({ initialTasks }: { initialTasks: SerializedTask[] }) {
+export function TaskBoard({
+  initialTasks,
+}: {
+  initialTasks: SerializedTask[];
+}) {
   const [items, setItems] = useState<SerializedTask[]>(initialTasks);
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,23 +22,20 @@ export function TaskBoard({ initialTasks }: { initialTasks: SerializedTask[] }) 
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
+
     const trimmed = title.trim();
     if (!trimmed) return;
 
     setLoading(true);
     setError(null);
+
     try {
-      const res = await fetch("/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: trimmed }),
-      });
-      if (!res.ok) throw new Error("Impossible d'ajouter la tâche.");
-      const created: SerializedTask = await res.json();
+      const created = await addTask(trimmed);
+
       setItems((prev) => [created, ...prev]);
       setTitle("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur inconnue");
+    } catch {
+      setError("Impossible d'ajouter la tâche.");
     } finally {
       setLoading(false);
     }
@@ -41,28 +43,25 @@ export function TaskBoard({ initialTasks }: { initialTasks: SerializedTask[] }) 
 
   async function handleToggle(task: SerializedTask) {
     setError(null);
+
     try {
-      const res = await fetch(`/api/tasks/${task.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ completed: !task.completed }),
-      });
-      if (!res.ok) throw new Error("Impossible de mettre à jour la tâche.");
-      const updated: SerializedTask = await res.json();
+      const updated = await toggleTask(task.id, !task.completed);
+
       setItems((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur inconnue");
+    } catch {
+      setError("Impossible de mettre à jour la tâche.");
     }
   }
 
   async function handleDelete(id: number) {
     setError(null);
+
     try {
-      const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Impossible de supprimer la tâche.");
+      await deleteTask(id);
+
       setItems((prev) => prev.filter((t) => t.id !== id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur inconnue");
+    } catch {
+      setError("Impossible de supprimer la tâche.");
     }
   }
 
@@ -87,8 +86,8 @@ export function TaskBoard({ initialTasks }: { initialTasks: SerializedTask[] }) 
 
       {items.length === 0 ? (
         <p className="empty">
-          Aucune tâche pour l&apos;instant. Ajoutez-en une pour tester la persistance
-          PostgreSQL + Drizzle ORM !
+          Aucune tâche pour l&apos;instant. Ajoutez-en une pour tester la
+          persistance PostgreSQL + Drizzle ORM !
         </p>
       ) : (
         <ul className="task-list">

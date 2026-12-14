@@ -3,9 +3,9 @@ name: "Phase 2 — CI/CD Build & SSH Deploy"
 # Activez ce workflow en Phase 2 (et désactivez 01-ci-build.yml)
 on:
   workflow_dispatch:
-  # Décommentez les 2 lignes suivantes pour activer le déploiement auto sur main :
-  # push:
-  #   branches: ["main"]
+    # Décommentez les 2 lignes suivantes pour activer le déploiement auto sur main :
+    #push:
+    # branches: ["main"]
 
 env:
   REGISTRY: ghcr.io
